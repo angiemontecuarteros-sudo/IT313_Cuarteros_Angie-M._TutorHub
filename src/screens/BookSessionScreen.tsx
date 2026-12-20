@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { colors } from '@/theme/colors';
 
@@ -225,32 +226,78 @@ export default function BookSessionScreen({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>
-          Book a Session
-        </Text>
+        {/* Page Header */}
+        <View style={styles.header}>
+          <View style={styles.headerIcon}>
+            <Ionicons
+              name="calendar-outline"
+              size={28}
+              color={colors.white}
+            />
+          </View>
 
-        <View style={styles.sessionCard}>
-          <Text style={styles.label}>
-            Selected Session
+          <Text style={styles.title}>
+            Book a Session
           </Text>
+
+          <Text style={styles.subtitle}>
+            Complete the information below to reserve your tutoring session.
+          </Text>
+        </View>
+
+        {/* Selected Session */}
+        <View style={styles.sessionCard}>
+          <View style={styles.cardHeading}>
+            <Ionicons
+              name="book-outline"
+              size={20}
+              color={colors.primary}
+            />
+
+            <Text style={styles.cardHeadingText}>
+              Selected Session
+            </Text>
+          </View>
 
           <Text style={styles.subject}>
             {session.subject}
           </Text>
 
-          <Text style={styles.description}>
-            {session.tutor}
-          </Text>
+          <View style={styles.sessionDetail}>
+            <Ionicons
+              name="person-outline"
+              size={17}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.description}>
+              {session.tutor}
+            </Text>
+          </View>
 
-          <Text style={styles.description}>
-            {session.day} | {session.start_time} - {session.end_time}
-          </Text>
+          <View style={styles.sessionDetail}>
+            <Ionicons
+              name="time-outline"
+              size={17}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.description}>
+              {session.day} | {session.start_time} - {session.end_time}
+            </Text>
+          </View>
 
-          <Text style={styles.description}>
-            {session.room}
-          </Text>
+          <View style={styles.sessionDetail}>
+            <Ionicons
+              name="location-outline"
+              size={17}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.description}>
+              {session.room}
+            </Text>
+          </View>
         </View>
 
+        {/* Schedule Conflict */}
         {conflictingSession && (
           <View style={styles.conflictCard}>
             <View style={styles.conflictHeader}>
@@ -282,9 +329,22 @@ export default function BookSessionScreen({
           </View>
         )}
 
+        {/* Booking Form */}
         <View style={styles.formCard}>
-          <Text style={styles.formTitle}>
-            Booking Information
+          <View style={styles.cardHeading}>
+            <Ionicons
+              name="document-text-outline"
+              size={20}
+              color={colors.primary}
+            />
+
+            <Text style={styles.formTitle}>
+              Booking Information
+            </Text>
+          </View>
+
+          <Text style={styles.formSubtitle}>
+            Please provide your student details.
           </Text>
 
           <FormField
@@ -333,7 +393,6 @@ export default function BookSessionScreen({
                 <ActivityIndicator
                   size="small"
                   color={colors.white}
-
                 />
 
                 <Text style={styles.buttonText}>
@@ -341,11 +400,19 @@ export default function BookSessionScreen({
                 </Text>
               </View>
             ) : (
-              <Text style={styles.buttonText}>
-                {conflictingSession
-                  ? 'Book anyway'
-                  : 'Confirm Booking'}
-              </Text>
+              <View style={styles.buttonContent}>
+                <Text style={styles.buttonText}>
+                  {conflictingSession
+                    ? 'Book anyway'
+                    : 'Confirm Booking'}
+                </Text>
+
+                <Ionicons
+                  name="arrow-forward"
+                  size={19}
+                  color={colors.white}
+                />
+              </View>
             )}
           </Pressable>
 
@@ -379,63 +446,100 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 16,
-    paddingBottom: 32,
+    padding: 20,
+    paddingBottom: 40,
     flexGrow: 1,
   },
 
-title: {
-  fontSize: 26,
-  fontWeight: 'bold',
-  color: '#115E59',
-  marginBottom: 20,
-},
+  header: {
+    marginBottom: 22,
+  },
 
-  sessionCard: {
-   backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 20,
+  headerIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
   },
 
-  label: {
+  title: {
+    fontSize: 27,
+    fontWeight: '800',
+    color: colors.text,
+    marginBottom: 7,
+  },
+
+  subtitle: {
     fontSize: 14,
-    color: '#64748B',
-    marginBottom: 8,
+    lineHeight: 21,
+    color: colors.textSecondary,
+  },
+
+  sessionCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  cardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginBottom: 16,
+  },
+
+  cardHeadingText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
   },
 
   subject: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 8,
+    fontSize: 21,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    marginBottom: 15,
+  },
+
+  sessionDetail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 11,
   },
 
   description: {
+    flex: 1,
     fontSize: 14,
     color: colors.textSecondary,
-    lineHeight: 22,
+    lineHeight: 21,
   },
 
   conflictCard: {
     backgroundColor: '#FFFBEB',
     borderWidth: 1,
     borderColor: '#FCD34D',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: 16,
+    padding: 17,
+    marginBottom: 18,
   },
 
   conflictHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 10,
   },
 
   conflictTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '800',
     color: '#92400E',
   },
 
@@ -447,35 +551,51 @@ title: {
 
   conflictSchedule: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#92400E',
-    marginVertical: 8,
+    marginVertical: 10,
   },
 
   formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
     padding: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
 
-formTitle: {
-  fontSize: 20,
-  fontWeight: 'bold',
-  color: '#115E59',
-  marginBottom: 20,
-},
+  formTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.text,
+  },
+
+  formSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 20,
+    marginTop: -7,
+  },
 
   button: {
-    backgroundColor: colors.primaryDark,
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    padding: 17,
+    borderRadius: 14,
     alignItems: 'center',
+    marginTop: 12,
+  },
+
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
   },
 
   buttonText: {
-   color: colors.white,
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '800',
   },
 
   pressed: {
@@ -496,32 +616,32 @@ formTitle: {
   cancelButton: {
     padding: 16,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 7,
   },
 
   cancelText: {
-    color: '#64748B',
+    color: colors.textSecondary,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 
   statusContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.background,
     padding: 24,
   },
 
   errorTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#0F172A',
+    color: colors.text,
     textAlign: 'center',
   },
 
   retryButton: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primaryDark,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,

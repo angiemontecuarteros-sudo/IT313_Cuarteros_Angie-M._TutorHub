@@ -437,8 +437,10 @@ export default function SessionDetailsScreen({
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
-      <View style={styles.card}>
+      {/* Session Header */}
+      <View style={styles.heroCard}>
         <View
           style={[
             styles.avatar,
@@ -460,38 +462,83 @@ export default function SessionDetailsScreen({
 
         {isBooked && (
           <View style={styles.bookedBadge}>
+            <View style={styles.statusDot} />
             <Text style={styles.bookedBadgeText}>
               {booking.checked_in ? 'Checked In' : 'Booked'}
             </Text>
           </View>
         )}
+      </View>
 
-        <View style={styles.divider} />
-
-        <Text style={styles.label}>Tutor</Text>
-        <Text style={styles.value}>
-          {session.tutor}
+      {/* Session Information */}
+      <View style={styles.infoCard}>
+        <Text style={styles.sectionTitle}>
+          Session Information
         </Text>
 
-        <Text style={styles.label}>Schedule</Text>
-        <Text style={styles.value}>
-          {session.day} | {session.start_time} - {session.end_time}
-        </Text>
+        <View style={styles.infoRow}>
+          <View style={styles.infoIcon}>
+            <Text style={styles.infoIconText}>T</Text>
+          </View>
 
-        <Text style={styles.label}>Location</Text>
-        <Text style={styles.value}>
-          {session.room}
-        </Text>
+          <View style={styles.infoDetails}>
+            <Text style={styles.label}>Tutor</Text>
+            <Text style={styles.value}>
+              {session.tutor}
+            </Text>
+          </View>
+        </View>
 
-        <Text style={styles.label}>Available Seats</Text>
-        <Text style={styles.seats}>
-          {session.seats} seats available
-        </Text>
+        <View style={styles.infoDivider} />
 
-        <View style={styles.divider} />
+        <View style={styles.infoRow}>
+          <View style={styles.infoIcon}>
+            <Text style={styles.infoIconText}>D</Text>
+          </View>
 
-        <Text style={styles.label}>
-          About this session
+          <View style={styles.infoDetails}>
+            <Text style={styles.label}>Schedule</Text>
+            <Text style={styles.value}>
+              {session.day} | {session.start_time} - {session.end_time}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.infoDivider} />
+
+        <View style={styles.infoRow}>
+          <View style={styles.infoIcon}>
+            <Text style={styles.infoIconText}>L</Text>
+          </View>
+
+          <View style={styles.infoDetails}>
+            <Text style={styles.label}>Location</Text>
+            <Text style={styles.value}>
+              {session.room}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.infoDivider} />
+
+        <View style={styles.infoRow}>
+          <View style={styles.infoIcon}>
+            <Text style={styles.infoIconText}>S</Text>
+          </View>
+
+          <View style={styles.infoDetails}>
+            <Text style={styles.label}>Available Seats</Text>
+            <Text style={styles.seats}>
+              {session.seats} seats available
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Description */}
+      <View style={styles.descriptionCard}>
+        <Text style={styles.sectionTitle}>
+          About This Session
         </Text>
 
         <Text style={styles.description}>
@@ -499,6 +546,7 @@ export default function SessionDetailsScreen({
         </Text>
       </View>
 
+      {/* Booking Actions */}
       {!isBooked ? (
         <Pressable
           style={({ pressed }) => [
@@ -518,6 +566,10 @@ export default function SessionDetailsScreen({
         </Pressable>
       ) : (
         <View style={styles.actionsContainer}>
+          <Text style={styles.sectionTitle}>
+            Booking Actions
+          </Text>
+
           <Pressable
             style={({ pressed }) => [
               styles.checkInButton,
@@ -598,119 +650,187 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 16,
-    paddingBottom: 32,
+    padding: 20,
+    paddingBottom: 40,
   },
 
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 20,
+  heroCard: {
+    backgroundColor: colors.primaryDark,
+    borderRadius: 24,
+    paddingVertical: 30,
+    paddingHorizontal: 22,
+    alignItems: 'center',
+    marginBottom: 18,
   },
 
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 78,
+    height: 78,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 18,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.35)',
   },
 
   avatarText: {
     color: colors.white,
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: 'bold',
   },
 
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: colors.text,
+    fontSize: 25,
+    fontWeight: '800',
+    color: colors.white,
+    textAlign: 'center',
   },
 
   category: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    marginTop: 4,
+    fontSize: 14,
+    color: colors.primaryLight,
+    marginTop: 7,
+    fontWeight: '500',
   },
 
   bookedBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 30,
+    marginTop: 18,
+    gap: 7,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.success,
   },
 
   bookedBadgeText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#166534',
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
 
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 20,
+  infoCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+    marginBottom: 18,
+  },
+
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 5,
+  },
+
+  infoIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  infoIconText: {
+    color: colors.primaryDark,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+
+  infoDetails: {
+    flex: 1,
   },
 
   label: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.textSecondary,
     marginBottom: 5,
   },
 
   value: {
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '600',
     color: colors.text,
-    marginBottom: 18,
+  },
+
+  infoDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 13,
+    marginLeft: 56,
   },
 
   seats: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     color: colors.success,
   },
 
+  descriptionCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 5,
+  },
+
   description: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 23,
     color: colors.textSecondary,
   },
 
   button: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: colors.primary,
+    borderRadius: 15,
+    padding: 18,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 18,
   },
 
   buttonText: {
     color: colors.white,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '800',
   },
 
   actionsContainer: {
-    marginTop: 20,
+    marginTop: 22,
     gap: 12,
   },
 
   checkInButton: {
     backgroundColor: colors.success,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 15,
+    padding: 17,
     alignItems: 'center',
   },
 
   reminderButton: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: colors.primary,
+    borderRadius: 15,
+    padding: 17,
     alignItems: 'center',
   },
 
@@ -718,15 +838,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FECACA',
     backgroundColor: '#FEF2F2',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 15,
+    padding: 17,
     alignItems: 'center',
   },
 
   cancelText: {
     color: colors.error,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '800',
   },
 
   disabledButton: {

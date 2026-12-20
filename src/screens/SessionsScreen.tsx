@@ -1,3 +1,4 @@
+
 import { colors } from '@/theme/colors';
 import { useState, useMemo, useCallback } from 'react';
 
@@ -109,43 +110,43 @@ export default function SessionsScreen({ navigation }: Props) {
     [favoriteIds]
   );
 
-const filteredSessions = useMemo(
-  () => {
-    const subjectOrder = [
-      'Data Structures',
-      'Calculus 1',
-      'Web Development',
-      'General Physics',
-      'Technical Writing',
-      'Accounting Basics',
-      'Discrete Math',
-      'Database Systems',
-      'Introduction to Python',
-    ];
+  const filteredSessions = useMemo(
+    () => {
+      const subjectOrder = [
+        'Data Structures',
+        'Calculus 1',
+        'Web Development',
+        'General Physics',
+        'Technical Writing',
+        'Accounting Basics',
+        'Discrete Math',
+        'Database Systems',
+        'Introduction to Python',
+      ];
 
-    return filterSessions(sessions, query, category)
-      .filter(
-        (session) =>
-          !showFavorites ||
-          favoriteSessionIds.has(session.id)
-      )
-      .sort((a, b) => {
-        const rank = (subject: string) => {
-          const index = subjectOrder.indexOf(subject);
-          return index === -1 ? subjectOrder.length : index;
-        };
+      return filterSessions(sessions, query, category)
+        .filter(
+          (session) =>
+            !showFavorites ||
+            favoriteSessionIds.has(session.id)
+        )
+        .sort((a, b) => {
+          const rank = (subject: string) => {
+            const index = subjectOrder.indexOf(subject);
+            return index === -1 ? subjectOrder.length : index;
+          };
 
-        return rank(a.subject) - rank(b.subject);
-      });
-  },
-  [
-    sessions,
-    query,
-    category,
-    showFavorites,
-    favoriteSessionIds,
-  ]
-);
+          return rank(a.subject) - rank(b.subject);
+        });
+    },
+    [
+      sessions,
+      query,
+      category,
+      showFavorites,
+      favoriteSessionIds,
+    ]
+  );
 
   const bookedSessionIds = useMemo(
     () =>
@@ -287,117 +288,166 @@ const filteredSessions = useMemo(
         keyboardShouldPersistTaps="handled"
         renderItem={renderSession}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              TutorHub
-            </Text>
+          <View>
+            {/* Burgundy Hero */}
+            <View style={styles.hero}>
+              <View style={styles.heroContent}>
+                <Text style={styles.heroBrand}>
+                  TutorHub
+                </Text>
 
-            <Text style={styles.subtitle}>
-              Campus Peer Tutoring
-            </Text>
+                <Text style={styles.heroTitle}>
+                  Find your tutor
+                </Text>
 
-            {error && (
-              <Text style={styles.refreshError}>
-                Unable to refresh sessions. Pull down to try again.
+                <Text style={styles.heroSubtitle}>
+                  Campus peer tutoring
+                </Text>
+              </View>
+
+              {/* Search Bar */}
+              <View style={styles.searchContainer}>
+                <Ionicons
+                  name="search-outline"
+                  size={19}
+                  color={colors.textSecondary}
+                />
+
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search subject or tutor"
+                  placeholderTextColor={colors.textSecondary}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                />
+
+                {query.length > 0 && (
+                  <Pressable
+                    onPress={() => setQuery('')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                  >
+                    <Ionicons
+                      name="close-circle"
+                      size={19}
+                      color={colors.textSecondary}
+                    />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+
+            {/* Refresh and Booking Messages */}
+            <View style={styles.statusMessages}>
+              {error && (
+                <Text style={styles.refreshError}>
+                  Unable to refresh sessions. Pull down to try again.
+                </Text>
+              )}
+
+              {bookingsLoading && (
+                <Text style={styles.bookingStatus}>
+                  Loading your booking status...
+                </Text>
+              )}
+
+              {bookingsError && (
+                <Text style={styles.refreshError}>
+                  Unable to refresh booking status. Pull down to try again.
+                </Text>
+              )}
+            </View>
+
+            {/* Categories */}
+            <View style={styles.categorySection}>
+              <Text style={styles.sectionLabel}>
+                Explore Categories
               </Text>
-            )}
 
-            {bookingsLoading && (
-              <Text style={styles.bookingStatus}>
-                Loading your booking status...
-              </Text>
-            )}
+              <View style={styles.chipContainer}>
+                {categories.map((item) => (
+                  <Pressable
+                    key={item}
+                    onPress={() => setCategory(item)}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      selected: category === item,
+                    }}
+                    style={[
+                      styles.chip,
+                      category === item &&
+                        styles.activeChip,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        category === item &&
+                          styles.activeChipText,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </Pressable>
+                ))}
 
-            {bookingsError && (
-              <Text style={styles.refreshError}>
-                Unable to refresh booking status. Pull down to try again.
-              </Text>
-            )}
-
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search subject or tutor..."
-              placeholderTextColor="#94A3B8"
-              value={query}
-              onChangeText={setQuery}
-              autoCorrect={false}
-              autoCapitalize="none"
-            />
-
-            <View style={styles.chipContainer}>
-              {categories.map((item) => (
+                {/* Favorites */}
                 <Pressable
-                  key={item}
-                  onPress={() => setCategory(item)}
+                  onPress={handleShowFavorites}
                   accessibilityRole="button"
+                  accessibilityLabel="Show favorite sessions"
                   accessibilityState={{
-                    selected: category === item,
+                    selected: showFavorites,
                   }}
                   style={[
                     styles.chip,
-                    category === item &&
-                      styles.activeChip,
+                    styles.favoriteChip,
+                    showFavorites &&
+                      styles.activeFavoriteChip,
                   ]}
                 >
+                  <Ionicons
+                    name={
+                      showFavorites
+                        ? 'heart'
+                        : 'heart-outline'
+                    }
+                    size={15}
+                    color={
+                      showFavorites
+                        ? colors.white
+                        : colors.primary
+                    }
+                  />
+
                   <Text
                     style={[
                       styles.chipText,
-                      category === item &&
+                      showFavorites &&
                         styles.activeChipText,
                     ]}
                   >
-                    {item}
+                    Favorites ({favoriteIds.length})
                   </Text>
                 </Pressable>
-              ))}
-
-              <Pressable
-                onPress={handleShowFavorites}
-                accessibilityRole="button"
-                accessibilityLabel="Show favorite sessions"
-                accessibilityState={{
-                  selected: showFavorites,
-                }}
-                style={[
-                  styles.chip,
-                  styles.favoriteChip,
-                  showFavorites &&
-                    styles.activeFavoriteChip,
-                ]}
-              >
-                <Ionicons
-                  name={
-                    showFavorites
-                      ? 'heart'
-                      : 'heart-outline'
-                  }
-                  size={16}
-                  color={
-                    showFavorites
-                      ? '#FFFFFF'
-                      : '#DC2626'
-                  }
-                />
-
-                <Text
-                  style={[
-                    styles.chipText,
-                    showFavorites &&
-                      styles.activeChipText,
-                  ]}
-                >
-                  Favorites ({favoriteIds.length})
-                </Text>
-              </Pressable>
+              </View>
             </View>
 
+            {/* Available Sessions Header */}
             <View style={styles.filterSummary}>
-              <Text style={styles.count}>
-                {filteredSessions.length}{' '}
-                {showFavorites
-                  ? 'favorite sessions'
-                  : 'sessions available'}
-              </Text>
+              <View>
+                <Text style={styles.sectionTitle}>
+                  {showFavorites
+                    ? 'Favorite Sessions'
+                    : 'Available Sessions'}
+                </Text>
+
+                <Text style={styles.count}>
+                  {filteredSessions.length} sessions found
+                </Text>
+              </View>
 
               <Pressable
                 onPress={handleClearFilters}
@@ -406,7 +456,7 @@ const filteredSessions = useMemo(
                 style={styles.clearButton}
               >
                 <Text style={styles.clearButtonText}>
-                  Clear Filters
+                  Clear
                 </Text>
               </Pressable>
             </View>
@@ -438,124 +488,173 @@ const filteredSessions = useMemo(
 }
 
 const styles = StyleSheet.create({
-container: {
-  flex: 1,
-  backgroundColor: colors.background,
-  paddingTop: 16,
-},
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
 
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingBottom: 28,
   },
 
-
-  header: {
-    marginBottom: 16,
+  // Burgundy Hero Header
+  hero: {
+    backgroundColor: colors.primaryDark,
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 30,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
 
-title: {
-  fontSize: 28,
-  fontWeight: 'bold',
-  color: '#0D9488',
-},
+  heroContent: {
+    marginBottom: 18,
+  },
 
-subtitle: {
-  fontSize: 15,
-  color: '#115E59',
-  marginTop: 4,
-},
+  heroBrand: {
+    fontSize: 25,
+    fontWeight: '800',
+    color: colors.white,
+    letterSpacing: 0.4,
+  },
 
+  heroTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.white,
+    marginTop: 2,
+  },
+
+  heroSubtitle: {
+    fontSize: 12,
+    color: colors.primaryLight,
+    marginTop: 5,
+    letterSpacing: 0.5,
+  },
+
+  // Search
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    gap: 10,
+  },
 
   searchInput: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
+    flex: 1,
+    fontSize: 13,
     color: colors.text,
-    marginTop: 20,
+    paddingVertical: 12,
+  },
+
+  // Status Messages
+  statusMessages: {
+    paddingHorizontal: 20,
+  },
+
+  refreshError: {
+    color: colors.error,
+    fontSize: 12,
+    marginTop: 12,
+  },
+
+  bookingStatus: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 12,
+  },
+
+  // Categories
+  categorySection: {
+    paddingHorizontal: 20,
+    marginTop: 22,
+  },
+
+  sectionLabel: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.text,
+    marginBottom: 12,
   },
 
   chipContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
+    gap: 9,
   },
 
-chip: {
-  backgroundColor: colors.surface,
-  borderWidth: 1,
-  borderColor: colors.border,
-  paddingHorizontal: 14,
-  paddingVertical: 8,
-  borderRadius: 20,
-},
+  chip: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+  },
 
-activeChip: {
-  backgroundColor: colors.primaryDark,
-  borderColor: colors.primaryDark,
-},
-chipText: {
-  fontSize: 13,
-  color: colors.text,
-  fontWeight: '500',
-},
+  activeChip: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+
+  chipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
 
   activeChipText: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
 
   favoriteChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderColor: '#FECACA',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
   },
 
   activeFavoriteChip: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
 
+  // Available Sessions
   filterSummary: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 20,
-    gap: 8,
+    paddingHorizontal: 20,
+    marginTop: 25,
+    marginBottom: 14,
   },
 
-  count: {
-    fontSize: 14,
-    fontWeight: '600',
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '800',
     color: colors.text,
   },
 
+  count: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+
   clearButton: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
   },
 
   clearButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-   color: colors.primaryDark,
-  },
-
-  refreshError: {
-    color: '#DC2626',
-    fontSize: 13,
-    marginTop: 12,
-  },
-
-  bookingStatus: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: 12,
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
 });

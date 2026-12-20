@@ -1,15 +1,23 @@
 export const colors = {
-  primary: '#0D9488',
-  primaryDark: '#115E59',
-  primaryLight: '#CCFBF1',
-  background: '#F0FDFA',
+  primary: '#BE123C',
+  primaryDark: '#881337',
+  primaryLight: '#FFE4E6',
+
+  background: '#FFF7ED',
   surface: '#FFFFFF',
-  text: '#134E4A',
-  textSecondary: '#64748B',
-  border: '#CBD5E1',
+
+  text: '#4C0519',
+  textSecondary: '#78716C',
+  border: '#E7D5CB',
+
+  // Navigation
+  navyNavigation: '#172554',
+
+  // Status colors
   error: '#DC2626',
   success: '#16A34A',
   warning: '#D97706',
+
   white: '#FFFFFF',
   black: '#000000',
 };

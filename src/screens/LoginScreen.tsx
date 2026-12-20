@@ -1,3 +1,4 @@
+
 import { colors } from '@/theme/colors';
 import { useState } from 'react';
 
@@ -99,12 +100,13 @@ export default function LoginScreen({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* TutorHub Branding */}
         <View style={styles.header}>
           <View style={styles.logo}>
             <Ionicons
               name="school"
-              size={36}
-              color="#FFFFFF"
+              size={38}
+              color={colors.white}
             />
           </View>
 
@@ -113,27 +115,36 @@ export default function LoginScreen({
           </Text>
 
           <Text style={styles.subtitle}>
-            Campus Peer Tutoring
+            Learn. Connect. Succeed.
           </Text>
         </View>
 
+        {/* Login Form */}
         <View style={styles.card}>
           <Text style={styles.title}>
-            Welcome Back
+            Welcome back
           </Text>
 
           <Text style={styles.description}>
             Sign in to your student account.
           </Text>
 
+          {/* Authentication Error */}
           {authError ? (
             <View style={styles.errorBox}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={18}
+                color={colors.error}
+              />
+
               <Text style={styles.errorText}>
                 {authError}
               </Text>
             </View>
           ) : null}
 
+          {/* Email */}
           <Text style={styles.label}>
             Email
           </Text>
@@ -143,8 +154,8 @@ export default function LoginScreen({
               styles.input,
               errors.email && styles.invalidInput,
             ]}
-            placeholder="Enter your email"
-            placeholderTextColor="#94A3B8"
+            placeholder="student@example.com"
+            placeholderTextColor={colors.textSecondary}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -161,6 +172,7 @@ export default function LoginScreen({
             </Text>
           ) : null}
 
+          {/* Password */}
           <Text style={styles.label}>
             Password
           </Text>
@@ -174,7 +186,7 @@ export default function LoginScreen({
             <TextInput
               style={styles.passwordInput}
               placeholder="Enter your password"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
@@ -197,15 +209,9 @@ export default function LoginScreen({
                   : 'Show password'
               }
             >
-              <Ionicons
-                name={
-                  showPassword
-                    ? 'eye-off-outline'
-                    : 'eye-outline'
-                }
-                size={22}
-                color={colors.textSecondary}
-              />
+              <Text style={styles.showText}>
+                {showPassword ? 'Hide' : 'Show'}
+              </Text>
             </Pressable>
           </View>
 
@@ -215,6 +221,7 @@ export default function LoginScreen({
             </Text>
           ) : null}
 
+          {/* Sign In Button */}
           <Pressable
             style={({ pressed }) => [
               styles.button,
@@ -228,7 +235,7 @@ export default function LoginScreen({
             {loading ? (
               <ActivityIndicator
                 size="small"
-                color="#FFFFFF"
+                color={colors.white}
               />
             ) : (
               <Text style={styles.buttonText}>
@@ -237,6 +244,7 @@ export default function LoginScreen({
             )}
           </Pressable>
 
+          {/* Register Navigation */}
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>
               Don't have an account?
@@ -269,62 +277,69 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
-    paddingBottom: 40,
+    paddingHorizontal: 20,
+    paddingVertical: 30,
   },
 
+  // Branding
   header: {
     alignItems: 'center',
-    marginBottom: 32,
-  },
-
-  logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    backgroundColor: colors.primaryDark,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 16,
   },
 
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+
   appName: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    fontSize: 28,
+    fontWeight: '800',
     color: colors.text,
+    letterSpacing: 0.5,
   },
 
   subtitle: {
-    fontSize: 15,
-   color: colors.textSecondary,
-    marginTop: 4,
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 3,
+    letterSpacing: 1,
   },
 
+  // Login Card
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
+    padding: 16,
   },
 
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-   color: colors.text,
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.text,
   },
 
   description: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 6,
-    marginBottom: 12,
+    marginTop: 5,
+    marginBottom: 4,
   },
 
+  // Form Fields
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.text,
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: 14,
+    marginBottom: 7,
   },
 
   input: {
@@ -332,9 +347,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 15,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    fontSize: 13,
     color: colors.text,
   },
 
@@ -343,80 +358,97 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
-   borderColor: colors.border,
-    borderRadius: 10,
+    borderColor: colors.border,
+    borderRadius: 12,
   },
 
-passwordInput: {
-  flex: 1,
-  paddingHorizontal: 14,
-  paddingVertical: 13,
-  fontSize: 15,
-  color: colors.text,
-},
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    fontSize: 13,
+    color: colors.text,
+  },
 
   eyeButton: {
-    padding: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
   },
 
+  showText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+
+  // Validation
   invalidInput: {
-    borderColor: '#DC2626',
+    borderColor: colors.error,
   },
 
   fieldError: {
-    fontSize: 12,
-    color: '#DC2626',
-    marginTop: 6,
+    fontSize: 11,
+    color: colors.error,
+    marginTop: 5,
   },
 
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#FEF2F2',
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: 10,
+    padding: 11,
     marginTop: 12,
   },
 
   errorText: {
-    color: '#DC2626',
-    fontSize: 13,
-    lineHeight: 20,
+    flex: 1,
+    color: colors.error,
+    fontSize: 12,
+    lineHeight: 18,
   },
 
+  // Sign In Button
   button: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: 10,
-    padding: 16,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 24,
+    minHeight: 48,
   },
 
   buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800',
   },
 
   disabledButton: {
     opacity: 0.6,
   },
 
+  // Register Link
   registerContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 24,
+    gap: 5,
+    marginTop: 20,
+    marginBottom: 2,
   },
 
   registerText: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
   },
 
   registerLink: {
-    fontSize: 13,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '800',
     color: colors.primaryDark,
   },
 });

@@ -1,4 +1,6 @@
+
 import { memo } from 'react';
+import { colors } from '@/theme/colors';
 
 import {
   View,
@@ -39,26 +41,34 @@ function SessionCard({
           pressed && styles.pressed,
         ]}
       >
-        <View
-          style={[
-            styles.circle,
-            { backgroundColor: session.color },
-          ]}
-        >
-          <Text style={styles.initial}>
-            {session.subject.charAt(0)}
-          </Text>
+        {/* Subject Icon */}
+        <View style={styles.iconContainer}>
+          <Ionicons
+            name="book-outline"
+            size={23}
+            color={colors.white}
+          />
         </View>
 
+        {/* Session Information */}
         <View style={styles.content}>
           <View style={styles.titleRow}>
-            <Text style={styles.subject}>
+            <Text
+              style={styles.subject}
+              numberOfLines={2}
+            >
               {session.subject}
             </Text>
 
             {booked && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
+              <View style={styles.bookedBadge}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={12}
+                  color="#166534"
+                />
+
+                <Text style={styles.bookedText}>
                   Booked
                 </Text>
               </View>
@@ -69,27 +79,69 @@ function SessionCard({
             {session.category}
           </Text>
 
-          <Text style={styles.schedule}>
-            {session.day} · {session.start_time} - {session.end_time}
-          </Text>
+          {/* Schedule */}
+          <View style={styles.scheduleContainer}>
+            <Ionicons
+              name="calendar-outline"
+              size={14}
+              color={colors.primary}
+            />
 
+            <Text style={styles.schedule}>
+              {session.day}
+            </Text>
+          </View>
+
+          <View style={styles.scheduleContainer}>
+            <Ionicons
+              name="time-outline"
+              size={14}
+              color={colors.primary}
+            />
+
+            <Text style={styles.schedule}>
+              {session.start_time} - {session.end_time}
+            </Text>
+          </View>
+
+          {/* Conflict Status */}
           {conflict && (
             <View style={styles.conflictBadge}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={13}
+                color="#B91C1C"
+              />
+
               <Text style={styles.conflictText}>
-                Conflict
+                Schedule Conflict
               </Text>
             </View>
           )}
 
+          {/* Description */}
           <Text
             style={styles.description}
             numberOfLines={2}
           >
             {session.description}
           </Text>
+
+          <View style={styles.viewDetails}>
+            <Text style={styles.viewDetailsText}>
+              View Details
+            </Text>
+
+            <Ionicons
+              name="arrow-forward"
+              size={13}
+              color={colors.primary}
+            />
+          </View>
         </View>
       </Pressable>
 
+      {/* Favorite Button */}
       {onToggleFavorite && (
         <Pressable
           onPress={onToggleFavorite}
@@ -109,9 +161,17 @@ function SessionCard({
           ]}
         >
           <Ionicons
-            name={favorite ? 'heart' : 'heart-outline'}
-            size={24}
-            color={favorite ? '#DC2626' : '#94A3B8'}
+            name={
+              favorite
+                ? 'heart'
+                : 'heart-outline'
+            }
+            size={23}
+            color={
+              favorite
+                ? colors.primary
+                : colors.textSecondary
+            }
           />
         </Pressable>
       )}
@@ -123,24 +183,27 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
-    gap: 8,
+    backgroundColor: colors.surface,
+    padding: 15,
+    borderRadius: 18,
+    marginHorizontal: 20,
+    marginBottom: 13,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
 
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
+        shadowColor: '#4C0519',
         shadowOffset: {
           width: 0,
-          height: 2,
+          height: 3,
         },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
+        shadowOpacity: 0.07,
+        shadowRadius: 8,
       },
       android: {
-        elevation: 3,
+        elevation: 2,
       },
       default: {},
     }),
@@ -154,21 +217,17 @@ const styles = StyleSheet.create({
   },
 
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
 
-  circle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  // Subject Icon
+  iconContainer: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: colors.primaryDark,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-
-  initial: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: 'bold',
   },
 
   content: {
@@ -179,65 +238,99 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 7,
   },
 
   subject: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.text,
   },
 
   category: {
-    fontSize: 13,
-    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.primary,
     marginTop: 4,
+    marginBottom: 10,
+  },
+
+  // Schedule
+  scheduleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginBottom: 5,
   },
 
   schedule: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 4,
+    fontSize: 11,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
 
-  description: {
-    fontSize: 14,
-    color: '#475569',
-    marginTop: 8,
-    lineHeight: 20,
-  },
-
-  badge: {
+  // Booked Badge
+  bookedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#DCFCE7',
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingVertical: 5,
+    borderRadius: 20,
   },
 
-  badgeText: {
+  bookedText: {
     color: '#166534',
-    fontSize: 11,
-    fontWeight: 'bold',
+    fontSize: 10,
+    fontWeight: '800',
   },
 
+  // Conflict Badge
   conflictBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 8,
+    marginTop: 6,
   },
 
   conflictText: {
-    color: '#92400E',
-    fontSize: 11,
-    fontWeight: 'bold',
+    color: '#B91C1C',
+    fontSize: 10,
+    fontWeight: '700',
   },
 
+  // Description
+  description: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 8,
+    lineHeight: 17,
+  },
+
+  // View Details
+  viewDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 11,
+  },
+
+  viewDetailsText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+
+  // Favorite
   favoriteButton: {
-    padding: 4,
+    padding: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
