@@ -1,4 +1,5 @@
-import { useLayoutEffect } from 'react';
+
+import { useLayoutEffect, useState } from 'react';
 import { colors } from '@/theme/colors';
 
 import {
@@ -7,18 +8,119 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import type { RootStackParamList } from '@/navigation/types';
 import { useSession } from '@/hooks/useSessions';
+import { useBookings } from '@/hooks/useBookings';
+
+import {
+  useCancelBooking,
+  useCheckInBooking,
+} from '@/hooks/useBookSession';
+
+import {
+  getCurrentLocation,
+  scheduleSessionReminder,
+  cancelSessionReminder,
+} from '@/services/device';
+
+import { distanceM } from '@/utils/distance';
+
 import StatusView from '@/components/StatusView';
+
+import type {
+  Booking,
+  TutorSession,
+} from '@/types/tutoring';
 
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'SessionDetails'
 >;
+
+const CHECK_IN_RADIUS = 200;
+const REMINDER_MINUTES = 15;
+
+function getReminderKey(booking: Booking): string {
+  return `tutorhub-reminder-${booking.user_id}-${booking.id}`;
+}
+
+function getReminderDate(session: TutorSession): Date {
+  const days = [
+    'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+  ];
+
+  const targetDay = days.indexOf(session.day);
+
+  const [hours, minutes] = session.start_time
+    .split(':')
+    .map(Number);
+
+  if (
+    targetDay < 0 ||
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    throw new Error('Invalid session schedule.');
+  }
+
+  const now = new Date();
+  const sessionDate = new Date(now);
+
+  const daysUntil =
+    (targetDay - now.getDay() + 7) % 7;
+
+  sessionDate.setDate(now.getDate() + daysUntil);
+
+  sessionDate.setHours(hours, minutes, 0, 0);
+
+  if (sessionDate.getTime() <= now.getTime()) {
+    sessionDate.setDate(sessionDate.getDate() + 7);
+  }
+
+  const reminderDate = new Date(
+    sessionDate.getTime() -
+      REMINDER_MINUTES * 60 * 1000
+  );
+
+  if (reminderDate.getTime() <= now.getTime()) {
+    throw new Error(
+      'This session starts in less than 15 minutes.'
+    );
+  }
+
+  return reminderDate;
+}
+
+async function removeBookingReminder(
+  booking: Booking
+): Promise<void> {
+  const key = getReminderKey(booking);
+
+  const notificationId = await AsyncStorage.getItem(key);
+
+  if (notificationId) {
+    await cancelSessionReminder(notificationId);
+    await AsyncStorage.removeItem(key);
+  }
+}
 
 export default function SessionDetailsScreen({
   route,
@@ -33,13 +135,260 @@ export default function SessionDetailsScreen({
     refresh,
   } = useSession(sessionId);
 
+  const {
+    bookings,
+    loading: bookingsLoading,
+    error: bookingsError,
+    refresh: refreshBookings,
+  } = useBookings();
+
+  const cancelMutation = useCancelBooking();
+  const checkInMutation = useCheckInBooking();
+
+  const [checkingIn, setCheckingIn] = useState(false);
+  const [reminding, setReminding] = useState(false);
+
+  const booking = bookings.find(
+    (item) => item.session_id === sessionId
+  );
+
+  const isBusy =
+    checkingIn ||
+    reminding ||
+    cancelMutation.isPending ||
+    checkInMutation.isPending;
+
   useLayoutEffect(() => {
     navigation.setOptions({
       title: session?.subject ?? 'Session Details',
     });
   }, [navigation, session]);
 
-  if (loading) {
+  const handleRefresh = () => {
+    void refresh();
+    void refreshBookings();
+  };
+
+  const handleCheckIn = async () => {
+    if (!booking || !session || isBusy || booking.checked_in) {
+      return;
+    }
+
+    setCheckingIn(true);
+
+    try {
+      const location = await getCurrentLocation();
+
+      if (
+        location.accuracy === null ||
+        location.accuracy > 100
+      ) {
+        Alert.alert(
+          'Location Accuracy Too Low',
+          'Please enable precise location and try again in an open area.'
+        );
+        return;
+      }
+
+      const distance = distanceM(
+        location.latitude,
+        location.longitude,
+        session.lat,
+        session.lng
+      );
+
+      if (!Number.isFinite(distance)) {
+        throw new Error(
+          'Unable to calculate your distance from the tutoring room.'
+        );
+      }
+
+      if (distance > CHECK_IN_RADIUS) {
+        Alert.alert(
+          'Check-in Denied',
+          `You are approximately ${Math.ceil(distance)} meters away from the tutoring room. You must be within 200 meters to check in.`
+        );
+        return;
+      }
+
+      await checkInMutation.mutateAsync(booking.id);
+
+      Alert.alert(
+        'Check-in Successful',
+        `You have successfully checked in for ${session.subject}. Your estimated distance is ${Math.round(distance)} meters.`
+      );
+    } catch (checkInError) {
+      Alert.alert(
+        'Check-in Failed',
+        checkInError instanceof Error
+          ? checkInError.message
+          : 'Unable to check in. Please try again.'
+      );
+    } finally {
+      setCheckingIn(false);
+    }
+  };
+
+  const createReminder = async (
+    isTest: boolean
+  ) => {
+    if (!booking || !session) {
+      return;
+    }
+
+    setReminding(true);
+
+    try {
+      const reminderDate = isTest
+        ? new Date(Date.now() + 10000)
+        : getReminderDate(session);
+
+      const notificationId =
+        await scheduleSessionReminder(
+          session.subject,
+          session.room,
+          reminderDate
+        );
+
+      const key = getReminderKey(booking);
+
+      try {
+        await removeBookingReminder(booking);
+
+        await AsyncStorage.setItem(
+          key,
+          notificationId
+        );
+      } catch (storageError) {
+        await cancelSessionReminder(notificationId);
+        throw storageError;
+      }
+
+      Alert.alert(
+        'Reminder Set',
+        isTest
+          ? 'Your test notification will appear in approximately 10 seconds.'
+          : `You will receive a reminder for ${session.subject} on ${reminderDate.toLocaleString()}.`
+      );
+    } catch (reminderError) {
+      Alert.alert(
+        'Reminder Failed',
+        reminderError instanceof Error
+          ? reminderError.message
+          : 'Unable to schedule your reminder.'
+      );
+    } finally {
+      setReminding(false);
+    }
+  };
+
+  const handleReminder = async () => {
+    if (!booking || !session || isBusy || booking.checked_in) {
+      return;
+    }
+
+    try {
+      const existingReminder = await AsyncStorage.getItem(
+        getReminderKey(booking)
+      );
+
+      // Second tap cancels the existing reminder.
+      if (existingReminder) {
+        await removeBookingReminder(booking);
+
+        Alert.alert(
+          'Reminder Cancelled',
+          `Your reminder for ${session.subject} has been cancelled.`
+        );
+
+        return;
+      }
+
+      Alert.alert(
+        'Set Reminder',
+        `Choose a reminder for ${session.subject}.`,
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Test (10 seconds)',
+            onPress: () => {
+              void createReminder(true);
+            },
+          },
+          {
+            text: 'Before Session',
+            onPress: () => {
+              void createReminder(false);
+            },
+          },
+        ]
+      );
+    } catch (reminderError) {
+      Alert.alert(
+        'Reminder Failed',
+        reminderError instanceof Error
+          ? reminderError.message
+          : 'Unable to manage your reminder.'
+      );
+    }
+  };
+
+  const handleCancel = () => {
+    if (!booking || isBusy) {
+      return;
+    }
+
+    Alert.alert(
+      'Cancel Booking',
+      `Are you sure you want to cancel your booking for ${
+        session?.subject ?? 'this session'
+      }?`,
+      [
+        {
+          text: 'Keep Booking',
+          style: 'cancel',
+        },
+        {
+          text: 'Cancel Booking',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await cancelMutation.mutateAsync(booking.id);
+
+              try {
+                await removeBookingReminder(booking);
+              } catch {
+                Alert.alert(
+                  'Booking Cancelled',
+                  'Your booking was cancelled, but the scheduled reminder could not be removed.'
+                );
+                return;
+              }
+
+              Alert.alert(
+                'Booking Cancelled',
+                'Your booking has been successfully cancelled.'
+              );
+
+              void refreshBookings();
+            } catch (cancelError) {
+              Alert.alert(
+                'Cancellation Failed',
+                cancelError instanceof Error
+                  ? cancelError.message
+                  : 'Unable to cancel your booking. Please try again.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading || bookingsLoading) {
     return (
       <StatusView
         status="loading"
@@ -48,15 +397,16 @@ export default function SessionDetailsScreen({
     );
   }
 
-  if (error) {
+  if (error || bookingsError) {
     return (
       <StatusView
         status="error"
         title="Unable to load session"
-        message={error.message}
-        onRetry={() => {
-          void refresh();
-        }}
+        message={
+          error?.message ??
+          bookingsError?.message
+        }
+        onRetry={handleRefresh}
       />
     );
   }
@@ -80,6 +430,8 @@ export default function SessionDetailsScreen({
       </View>
     );
   }
+
+  const isBooked = !!booking;
 
   return (
     <ScrollView
@@ -105,6 +457,14 @@ export default function SessionDetailsScreen({
         <Text style={styles.category}>
           {session.category}
         </Text>
+
+        {isBooked && (
+          <View style={styles.bookedBadge}>
+            <Text style={styles.bookedBadgeText}>
+              {booking.checked_in ? 'Checked In' : 'Booked'}
+            </Text>
+          </View>
+        )}
 
         <View style={styles.divider} />
 
@@ -139,21 +499,94 @@ export default function SessionDetailsScreen({
         </Text>
       </View>
 
-      <Pressable
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.pressed,
-        ]}
-        onPress={() =>
-          navigation.navigate('BookSession', {
-            sessionId: session.id,
-          })
-        }
-      >
-        <Text style={styles.buttonText}>
-          Book Session
-        </Text>
-      </Pressable>
+      {!isBooked ? (
+        <Pressable
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.pressed,
+          ]}
+          onPress={() =>
+            navigation.navigate('BookSession', {
+              sessionId: session.id,
+            })
+          }
+          accessibilityRole="button"
+        >
+          <Text style={styles.buttonText}>
+            Book Session
+          </Text>
+        </Pressable>
+      ) : (
+        <View style={styles.actionsContainer}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.checkInButton,
+              (pressed || isBusy || booking.checked_in) &&
+                styles.disabledButton,
+            ]}
+            onPress={handleCheckIn}
+            disabled={isBusy || booking.checked_in}
+            accessibilityRole="button"
+          >
+            {checkingIn ? (
+              <ActivityIndicator
+                size="small"
+                color={colors.white}
+              />
+            ) : (
+              <Text style={styles.buttonText}>
+                {booking.checked_in
+                  ? 'Already Checked In'
+                  : 'Check In'}
+              </Text>
+            )}
+          </Pressable>
+
+          {!booking.checked_in && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.reminderButton,
+                (pressed || isBusy) && styles.disabledButton,
+              ]}
+              onPress={handleReminder}
+              disabled={isBusy}
+              accessibilityRole="button"
+            >
+              {reminding ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.white}
+                />
+              ) : (
+                <Text style={styles.buttonText}>
+                  Remind Me
+                </Text>
+              )}
+            </Pressable>
+          )}
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.cancelButton,
+              (pressed || isBusy) && styles.disabledButton,
+            ]}
+            onPress={handleCancel}
+            disabled={isBusy}
+            accessibilityRole="button"
+          >
+            {cancelMutation.isPending ? (
+              <ActivityIndicator
+                size="small"
+                color={colors.error}
+              />
+            ) : (
+              <Text style={styles.cancelText}>
+                Cancel Booking
+              </Text>
+            )}
+          </Pressable>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -193,13 +626,28 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: 'bold',
-   color: colors.text,
+    color: colors.text,
   },
 
   category: {
     fontSize: 15,
     color: colors.textSecondary,
     marginTop: 4,
+  },
+
+  bookedBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginTop: 12,
+  },
+
+  bookedBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#166534',
   },
 
   divider: {
@@ -230,7 +678,7 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 15,
     lineHeight: 23,
-   color: colors.textSecondary,
+    color: colors.textSecondary,
   },
 
   button: {
@@ -242,9 +690,47 @@ const styles = StyleSheet.create({
   },
 
   buttonText: {
-   color: colors.white,
+    color: colors.white,
     fontSize: 16,
     fontWeight: 'bold',
+  },
+
+  actionsContainer: {
+    marginTop: 20,
+    gap: 12,
+  },
+
+  checkInButton: {
+    backgroundColor: colors.success,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+
+  reminderButton: {
+    backgroundColor: colors.primaryDark,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+
+  cancelButton: {
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+
+  cancelText: {
+    color: colors.error,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+
+  disabledButton: {
+    opacity: 0.6,
   },
 
   pressed: {
@@ -267,7 +753,7 @@ const styles = StyleSheet.create({
   },
 
   retryButton: {
-   backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primaryDark,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,
